@@ -9,9 +9,9 @@ const Home: React.FC<HomeProps> = ({ onStartLearning }) => {
   const [selectedLanguage, setSelectedLanguage] = useState('english');
 
   const videoUrls = {
-    english: 'https://www.youtube.com/embed/aO0vsrL8I3w?rel=0&modestbranding=1',
-    hindi: 'https://www.youtube.com/embed/sYoNvKTC5CU?rel=0&modestbranding=1',
-    telugu: 'https://www.youtube.com/embed/_BKjpAc0_No?rel=0&modestbranding=1'
+    english: 'https://www.youtube.com/embed/M4rqYdQ5emM?rel=0&modestbranding=1',
+    hindi: 'https://www.youtube.com/embed/SWr6w6loIHo?rel=0&modestbranding=1',
+    telugu: 'https://www.youtube.com/embed/PDHAGjM1ijo?rel=0&modestbranding=1'
   };
 
   const units = [
