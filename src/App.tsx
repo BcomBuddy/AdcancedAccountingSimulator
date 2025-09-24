@@ -1,13 +1,31 @@
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Calculator } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import ModuleContent from './components/ModuleContent';
 import Home from './components/Home';
+import Login from './components/Login';
 import { modules } from './data/modules';
+import { auth } from './firebase/config';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import { AuthService } from './firebase/authService';
 
 function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
   const [activeModule, setActiveModule] = useState('home');
   const [progress, setProgress] = useState<Record<string, number>>({});
+
+  // Listen for authentication state changes
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUser(user);
+      setIsLoggedIn(!!user);
+      setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const updateProgress = (moduleId: string, score: number) => {
     setProgress(prev => ({
@@ -31,6 +49,24 @@ function App() {
     setActiveModule('partnership-capital');
   };
 
+  const handleLogin = (user: User) => {
+    setUser(user);
+    setIsLoggedIn(true);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await AuthService.signOut();
+      setUser(null);
+      setIsLoggedIn(false);
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Even if logout fails, clear local state
+      setUser(null);
+      setIsLoggedIn(false);
+    }
+  };
+
   const renderMainContent = () => {
     if (activeModule === 'home') {
       return <Home onStartLearning={handleStartLearning} />;
@@ -49,14 +85,47 @@ function App() {
     return <Home onStartLearning={handleStartLearning} />;
   };
 
+  // Show loading spinner while checking authentication
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-4 rounded-2xl w-20 h-20 mx-auto mb-6 flex items-center justify-center shadow-lg">
+            <Calculator className="w-10 h-10 text-white" />
+          </div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show login page if not logged in
+  if (!isLoggedIn) {
+    return <Login onLogin={handleLogin} />;
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
       {/* Header */}
       <header className="bg-white shadow-sm border-b border-gray-200 ml-80">
         <div className="px-6 py-4">
-          <div className="flex items-center space-x-3">
-            <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-2 rounded-lg">
-              <Calculator className="w-6 h-6 text-white" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-2 rounded-lg">
+                <Calculator className="w-6 h-6 text-white" />
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <span className="text-sm text-gray-600">
+                Welcome, {user?.displayName || user?.email || 'User'}
+              </span>
+              <button
+                onClick={handleLogout}
+                className="text-gray-600 hover:text-gray-800 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors duration-200"
+              >
+                Logout
+              </button>
             </div>
           </div>
         </div>
