@@ -7,16 +7,18 @@ import Login from './components/Login';
 import { modules } from './data/modules';
 import { auth } from './firebase/config';
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { AuthService } from './firebase/authService';
+import { AuthService as FirebaseAuthService } from './firebase/authService';
+import { useAuth } from './hooks/useAuth';
 
 function App() {
+  const { user: ssoUser, loading: ssoLoading, isAuthenticated: ssoAuthenticated, logout: ssoLogout } = useAuth();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [activeModule, setActiveModule] = useState('home');
   const [progress, setProgress] = useState<Record<string, number>>({});
 
-  // Listen for authentication state changes
+  // Listen for authentication state changes (Firebase fallback)
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUser(user);
@@ -56,7 +58,14 @@ function App() {
 
   const handleLogout = async () => {
     try {
-      await AuthService.signOut();
+      // Use SSO logout if SSO user is authenticated
+      if (ssoAuthenticated) {
+        ssoLogout();
+        return;
+      }
+      
+      // Fallback to Firebase logout
+      await FirebaseAuthService.signOut();
       setUser(null);
       setIsLoggedIn(false);
     } catch (error) {
@@ -86,7 +95,7 @@ function App() {
   };
 
   // Show loading spinner while checking authentication
-  if (isLoading) {
+  if (ssoLoading || isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center">
         <div className="text-center">
@@ -100,8 +109,8 @@ function App() {
     );
   }
 
-  // Show login page if not logged in
-  if (!isLoggedIn) {
+  // Show login page if not authenticated via SSO or Firebase
+  if (!ssoAuthenticated && !isLoggedIn) {
     return <Login onLogin={handleLogin} />;
   }
 
@@ -118,7 +127,7 @@ function App() {
             </div>
             <div className="flex items-center space-x-4">
               <span className="text-sm text-gray-600">
-                Welcome, {user?.displayName || user?.email || 'User'}
+                Welcome, {ssoUser?.name || user?.displayName || user?.email || 'User'}
               </span>
               <button
                 onClick={handleLogout}
